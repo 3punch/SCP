@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080b0d" />
+    <meta name="description" content="A first-person anomalous containment survival simulator." />
+    <title>SITE-19 // CONTAINMENT BREACH</title>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div class="vignette"></div>
+    <div class="scanlines"></div>
+    <div id="hud" class="hidden">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">S</span><span><b>SITE-19</b><small>CONTAINMENT DIVISION</small></span></div>
+        <div class="sector"><span class="live-dot"></span><span id="sector-name">LOWER WING</span><span class="sector-divider">/</span><span id="clock">00:00</span></div>
+        <div class="clearance"><span>CLEARANCE</span><b id="clearance-level">LEVEL 0</b></div>
+      </header>
+      <div class="objective-panel"><div class="panel-kicker">CURRENT DIRECTIVE <span>01 / 03</span></div><div id="objective">Locate a Level-2 keycard.</div><div class="objective-progress"><i></i></div></div>
+      <div class="vitals"><div class="vital-row"><span>HEART RATE</span><b id="heart-rate">72 <small>BPM</small></b></div><div class="pulse-track"><i id="pulse-bar"></i></div><div class="vital-row bottom-vital"><span>STAMINA</span><b id="stamina-label">100%</b></div><div class="stamina-track"><i id="stamina-bar"></i></div></div>
+      <div class="crosshair"><i></i><i></i></div>
+      <div id="prompt" class="prompt"></div>
+      <div id="alert" class="alert"></div>
+      <div class="bottom-left"><div class="item-slot"><span class="slot-icon">▤</span><span id="item-name">EMPTY HANDS</span><kbd>1</kbd></div><div class="hint">W A S D <span>MOVE</span><b>·</b> SHIFT <span>RUN</span><b>·</b> E <span>INTERACT</span><b>·</b> F <span>FLASHLIGHT</span></div></div>
+      <div class="bottom-right"><div class="threat-label"><span class="threat-dot"></span> ANOMALOUS ACTIVITY</div><div class="threat-meter"><i id="threat-meter"></i></div><div id="threat-status">SIGNAL UNCONFIRMED</div></div>
+      <div id="blink" class="blink"></div>
+      <div id="toast" class="toast"></div>
+      <div id="damage-flash" class="damage-flash"></div>
+    </div>
+    <div id="overlay" class="overlay">
+      <div class="title-block"><div class="eyebrow"><span class="live-dot"></span> EMERGENCY PROTOCOL ACTIVE</div><div class="title-line">SITE<span>-</span>19</div><div class="subtitle">CONTAINMENT BREACH</div><div class="rule"></div><p>A containment failure has sealed the lower wing.<br>One anomaly is loose. Find a way out.</p><button id="start-button" class="primary-button">INITIALIZE SHIFT <span>→</span></button><div class="start-note">HEADPHONES RECOMMENDED <span>·</span> SURVIVE AND EVACUATE</div></div>
+      <div class="overlay-footer"><span>SECURE. CONTAIN. PROTECT.</span><span>FACILITY STATUS: <b>CRITICAL</b></span><span>BUILD 19.04.██</span></div>
+    </div>
+    <div id="pause-screen" class="pause-screen hidden"><div class="pause-card"><div class="eyebrow">SESSION SUSPENDED</div><h2>PAUSED</h2><p>The facility is still out there.</p><button id="resume-button" class="primary-button">RESUME SHIFT <span>→</span></button><div class="pause-key">PRESS <kbd>ESC</kbd> TO RESUME</div></div></div>
+    <div id="end-screen" class="pause-screen hidden"><div class="pause-card"><div class="eyebrow" id="end-eyebrow">SHIFT REPORT</div><h2 id="end-title">EVACUATED</h2><p id="end-copy"></p><button id="restart-button" class="primary-button">RESTART SIMULATION <span>↻</span></button></div></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
