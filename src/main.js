@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TOTAL_STAGES, canArmBeacon, canEvacuate, canRestoreRelay, canUnlockEgress, getMissionStage } from './mission.js';
 import './style.css';
 import './map.css';
 
@@ -14,7 +15,7 @@ const ui = {
   blink: document.querySelector('#blink'), damage: document.querySelector('#damage-flash'),
   map: document.querySelector('#map-screen'), mapPlayer: document.querySelector('#map-player'), mapThreat: document.querySelector('#map-threat'),
   mapObjective: document.querySelector('#map-objective'), mapSector: document.querySelector('#map-sector'), mapObjectiveLabel: document.querySelector('#map-objective-label'),
-  mapCard: document.querySelector('#map-card'), mapFuses: [document.querySelector('#map-fuse-1'),document.querySelector('#map-fuse-2')], mapRelay: document.querySelector('#map-relay'),
+  mapCard: document.querySelector('#map-card'), mapFuses: [document.querySelector('#map-fuse-1'),document.querySelector('#map-fuse-2')], mapRelay: document.querySelector('#map-relay'), mapBeacon: document.querySelector('#map-beacon'),
 };
 
 const scene = new THREE.Scene();
@@ -243,7 +244,7 @@ for(let i=0;i<dustCount;i++) { dustPositions[i*3]=(Math.random()-.5)*38; dustPos
 const dustGeometry=new THREE.BufferGeometry(); dustGeometry.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
 const dust=new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:'#c8d3c6',size:.026,transparent:true,opacity:.48,depthWrite:false,sizeAttenuation:true})); scene.add(dust);
 // Player and handheld cone.
-const player = { x: 0, z: 19, y: 1.67, yaw: 0, pitch: 0, speed: 3.15, stamina: 100, hasCard: false, fuses: 0, relayPowered: false, gateOpen: false, stage: 1, alive: true, active: false, elapsed: 0, blinkAt: 11, blinking: false, blinkEnd: 0, flashlight: true, logs: 0, lastStep: 0 };
+const player = { x: 0, z: 19, y: 1.67, yaw: 0, pitch: 0, speed: 3.15, stamina: 100, hasCard: false, fuses: 0, relayPowered: false, hasBeacon: false, beaconArmed: false, gateOpen: false, stage: 1, alive: true, active: false, elapsed: 0, blinkAt: 11, blinking: false, blinkEnd: 0, flashlight: true, logs: 0, lastStep: 0 };
 camera.position.set(player.x, player.y, player.z); scene.add(camera);
 const flashlight = new THREE.SpotLight('#e0dfc9', 3.2, 23, Math.PI / 7, .42, 1.3);
 flashlight.position.set(0, 0, 0); flashlight.target.position.set(0, 0, -1); camera.add(flashlight); camera.add(flashlight.target);
@@ -287,14 +288,21 @@ function makeFuse(x,z,id) {
   return group;
 }
 const fuses=[makeFuse(-14.25,-5.15,1),makeFuse(-14.05,12.15,2)];
+const evacuationBeacon=new THREE.Group();evacuationBeacon.position.set(42,.42,-7.2);scene.add(evacuationBeacon);
+const beaconBody=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.64,10),new THREE.MeshStandardMaterial({color:'#9e4935',metalness:.48,roughness:.4,emissive:'#51170e',emissiveIntensity:.55}));evacuationBeacon.add(beaconBody);
+const beaconCap=new THREE.Mesh(new THREE.CylinderGeometry(.17,.13,.12,10),mats.amber);beaconCap.position.y=.35;evacuationBeacon.add(beaconCap);
+const beaconBase=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.1,10),mats.black);beaconBase.position.y=-.34;evacuationBeacon.add(beaconBase);
+const beaconGlow=new THREE.PointLight('#d86643',.5,3);beaconGlow.position.y=.62;evacuationBeacon.add(beaconGlow);
 const reader = addBox(3.72, 1.45, -23.1, .12, .58, .42, mats.black);
 addBox(3.63, 1.53, -23.1, .025, .12, .21, mats.red);
 
 const keys = new Set(); let toastTimer = 0; let alertTimer = 0; let audioContext = null; let ambientOsc = null;
 function showToast(text, duration = 2600) { ui.toast.textContent = text; ui.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.classList.remove('show'), duration); }
 function setObjective(text, progress) { ui.objective.textContent = text; ui.objectiveBar.style.width = `${progress}%`; }
-function setStage(stage,text,progress) {
-  player.stage=stage; ui.directiveStage.textContent=`0${stage} / 03`; setObjective(text,progress);
+function setStage(text,progress) {
+  player.stage=getMissionStage(player);
+  ui.directiveStage.textContent=`${String(player.stage).padStart(2,'0')} / ${String(TOTAL_STAGES).padStart(2,'0')}`;
+  setObjective(text,progress);
 }
 function roomAt() {
   if (player.z < -24 && Math.abs(player.x)<4) return 'EGRESS AIRLOCK';
@@ -316,15 +324,16 @@ function updateMapDisplay() {
   ui.mapSector.textContent=`SECTOR: ${roomAt()}`;
   ui.mapCard.classList.toggle('hidden',player.hasCard);
   fuses.forEach((fuse,index)=>ui.mapFuses[index].classList.toggle('hidden',Boolean(fuse.userData.collected)));
-  ui.mapRelay.classList.toggle('hidden',player.relayPowered);
+  ui.mapRelay.classList.toggle('hidden',player.beaconArmed);
+  ui.mapBeacon.classList.toggle('hidden',player.hasBeacon);
   let x=15.8,z=-7.32,label='DIRECTIVE 01 / LOCATE LEVEL-2 CARD';
   if(player.stage===2) {
-    if(player.fuses<2) { const next=fuses.find(fuse=>!fuse.userData.collected);if(next){x=next.position.x;z=next.position.z;}label=`DIRECTIVE 02 / BACKUP FUSES ${player.fuses} OF 2`; }
-    else { x=3.45;z=-19.4;label='DIRECTIVE 02 / RESTORE RELAY POWER'; }
-  } else if(player.stage===3) {
-    if(!player.gateOpen) { x=0;z=-23.4;label='DIRECTIVE 03 / UNLOCK EGRESS'; }
-    else { x=0;z=-30;label='DIRECTIVE 03 / EVACUATION POINT'; }
-  }
+    const next=fuses.find(fuse=>!fuse.userData.collected);if(next){x=next.position.x;z=next.position.z;}label=`DIRECTIVE 02 / BACKUP FUSES ${player.fuses} OF 2`;
+  } else if(player.stage===3) { x=3.45;z=-19.4;label='DIRECTIVE 03 / RESTORE RELAY POWER'; }
+  else if(player.stage===4) { x=evacuationBeacon.position.x;z=evacuationBeacon.position.z;label='DIRECTIVE 04 / RECOVER LOCATOR BEACON'; }
+  else if(player.stage===5) { x=3.45;z=-19.4;label='DIRECTIVE 05 / ARM THE BEACON'; }
+  else if(player.stage===6) { x=0;z=-23.4;label='DIRECTIVE 06 / UNLOCK EGRESS'; }
+  else if(player.stage===7) { x=0;z=-30;label='DIRECTIVE 07 / EVACUATION POINT'; }
   ui.mapObjective.setAttribute('cx',x);ui.mapObjective.setAttribute('cy',z);ui.mapObjectiveLabel.textContent=label;
   const threatDistance=distanceXZ(player,anomaly.position);
   ui.mapThreat.setAttribute('cx',anomaly.position.x);ui.mapThreat.setAttribute('cy',anomaly.position.z);
@@ -339,46 +348,55 @@ function isObserved() {
   return dot > .955 && Math.abs(player.pitch) < .72;
 }
 function nearInteractable() {
-  if (!player.hasCard && distanceXZ(player,cardGroup.position)<2.1) return {type:'card',text:'<kbd>E</kbd> PICK UP LEVEL-2 KEYCARD',target:cardGroup};
-  if(player.hasCard) for(const fuse of fuses) if(!fuse.userData.collected&&distanceXZ(player,fuse.position)<2.1) return {type:'fuse',text:`<kbd>E</kbd> RECOVER BACKUP FUSE ${fuse.userData.fuse}`,target:fuse};
-  for(const doc of documents) if(!doc.userData.collected&&distanceXZ(player,doc.position)<1.7) return {type:'document',text:'<kbd>E</kbd> RECOVER INCIDENT REPORT',target:doc};
-  if(!player.relayPowered&&Math.hypot(player.x-3.45,player.z+19.4)<2.05) {
-    const label=player.fuses<2?'INSERT BACKUP FUSES':'RESTORE AIRLOCK POWER';
+  if(!player.hasCard&&distanceXZ(player,cardGroup.position)<2.1)return {type:'card',text:'<kbd>E</kbd> PICK UP LEVEL-2 KEYCARD',target:cardGroup};
+  if(player.hasCard) for(const fuse of fuses) if(!fuse.userData.collected&&distanceXZ(player,fuse.position)<2.1)return {type:'fuse',text:`<kbd>E</kbd> RECOVER BACKUP FUSE ${fuse.userData.fuse}`,target:fuse};
+  if(player.relayPowered&&!player.hasBeacon&&distanceXZ(player,evacuationBeacon.position)<2.1)return {type:'beacon',text:'<kbd>E</kbd> RECOVER EMERGENCY LOCATOR BEACON',target:evacuationBeacon};
+  for(const doc of documents) if(!doc.userData.collected&&distanceXZ(player,doc.position)<1.7)return {type:'document',text:'<kbd>E</kbd> RECOVER INCIDENT REPORT',target:doc};
+  if((!player.relayPowered||(player.hasBeacon&&!player.beaconArmed))&&Math.hypot(player.x-3.45,player.z+19.4)<2.05) {
+    const label=!player.relayPowered?'RESTORE AIRLOCK POWER':'ARM EMERGENCY BEACON';
     return {type:'relay',text:`<kbd>E</kbd> ${label}  ${player.fuses}/2`,target:null};
   }
   const dGate=Math.hypot(player.x,player.z+23.4);
   if(!player.gateOpen&&dGate<3) {
-    const text=!player.hasCard?'CARD REQUIRED — LEVEL 2':!player.relayPowered?'AIRLOCK POWER OFF — RESTORE RELAY':'OPEN EGRESS BLAST DOOR';
+    const text=!player.hasCard?'CARD REQUIRED — LEVEL 2':!player.relayPowered?'AIRLOCK POWER OFF — RESTORE RELAY':!player.beaconArmed?'BEACON NOT ARMED — COMPLETE DIRECTIVE 05':'OPEN EGRESS BLAST DOOR';
     return {type:'gate',text:`<kbd>E</kbd> ${text}`,target:gate};
   }
-  if(player.z < -29 && Math.abs(player.x)<2.3) return {type:'exit',text:'<kbd>E</kbd> INITIATE EVACUATION',target:null};
+  if(canEvacuate(player)&&player.z<-29&&Math.abs(player.x)<2.3)return {type:'exit',text:'<kbd>E</kbd> INITIATE EVACUATION',target:null};
   return null;
 }
 function interact() {
-  const target=nearInteractable(); if(!target)return;
+  const target=nearInteractable();if(!target)return;
   if(target.type==='card') {
     player.hasCard=true;scene.remove(cardGroup);ui.clearance.textContent='LEVEL 2';ui.item.textContent='L-2 KEYCARD';
     ui.item.style.color='#d7ad77';ui.clearance.style.color='#d7ad77';gateLamp.material=mats.amber;gateLight.color.set('#d99b53');gateLight.intensity=.8;
-    setStage(2,'Recover two backup fuses from the lab and storage wing.',34);showToast('STAGE 01 COMPLETE  /  LEVEL-2 ACCESS GRANTED');
+    setStage('Recover two backup fuses from the Biology Lab and Materials Storage.',24);showToast('STAGE 01 COMPLETE  /  LEVEL-2 ACCESS GRANTED');
   } else if(target.type==='fuse') {
     target.target.userData.collected=true;scene.remove(target.target);player.fuses++;
-    if(player.fuses<2) { setObjective(`Recover the second backup fuse. ${player.fuses}/2 secured.`,34+player.fuses*13);showToast(`BACKUP FUSE SECURED  /  ${player.fuses} OF 2`); }
-    else { setObjective('Return to the lower-wing relay and restore airlock power.',62);showToast('STAGE 02 COMPLETE  /  BOTH FUSES SECURED'); }
+    if(player.fuses<2){setObjective(`Recover the second backup fuse. ${player.fuses}/2 secured.`,42);showToast(`BACKUP FUSE SECURED  /  ${player.fuses} OF 2`);}
+    else{setStage('Return to the lower-wing relay and restore airlock power.',58);showToast('STAGE 02 COMPLETE  /  BOTH FUSES SECURED');}
   } else if(target.type==='relay') {
-    if(!player.hasCard) { showToast('RELAY LOCKED  /  LEVEL-2 KEYCARD REQUIRED');return; }
-    if(player.fuses<2) { showToast(`RELAY OFFLINE  /  ${2-player.fuses} BACKUP FUSE${player.fuses===1?'':'S'} STILL REQUIRED`);return; }
-    player.relayPowered=true;relayLamp.material=mats.amber;relayLamp.material.emissive.set('#68a977');relayLamp.material.color.set('#78b984');
-    setStage(3,'Unlock the blast door and reach the north evacuation point.',78);showToast('AIRLOCK POWER RESTORED  /  EGRESS AVAILABLE');
+    if(!player.hasCard){showToast('RELAY LOCKED  /  LEVEL-2 KEYCARD REQUIRED');return;}
+    if(!player.relayPowered) {
+      if(!canRestoreRelay(player)){showToast(`RELAY OFFLINE  /  ${2-player.fuses} BACKUP FUSE${player.fuses===1?'':'S'} STILL REQUIRED`);return;}
+      player.relayPowered=true;relayLamp.material.emissive.set('#68a977');relayLamp.material.color.set('#78b984');
+      setStage('Recover the emergency locator beacon from Equipment Bay 04.',68);showToast('STAGE 03 COMPLETE  /  AIRLOCK POWER RESTORED');return;
+    }
+    if(!canArmBeacon(player)){showToast('BEACON ARMING LOCKED  /  RECOVER THE LOCATOR FROM EQUIPMENT BAY 04');return;}
+    player.beaconArmed=true;beaconGlow.color.set('#8cd49b');beaconGlow.intensity=1.15;
+    setStage('Unlock the north egress blast door.',82);showToast('STAGE 05 COMPLETE  /  EMERGENCY BEACON ARMED');
+  } else if(target.type==='beacon') {
+    player.hasBeacon=true;scene.remove(evacuationBeacon);ui.item.textContent='CARD / BEACON';ui.item.style.color='#d7ad77';
+    setStage('Return to the relay and arm the emergency locator beacon.',74);showToast('STAGE 04 COMPLETE  /  LOCATOR BEACON RECOVERED');
   } else if(target.type==='gate') {
-    if(!player.hasCard) { showToast('ACCESS DENIED  /  LEVEL-2 CLEARANCE REQUIRED');return; }
-    if(!player.relayPowered) { showToast('AIRLOCK INTERLOCK ACTIVE  /  RESTORE POWER AT THE RELAY');return; }
+    if(!player.hasCard){showToast('ACCESS DENIED  /  LEVEL-2 CLEARANCE REQUIRED');return;}
+    if(!player.relayPowered){showToast('AIRLOCK INTERLOCK ACTIVE  /  RESTORE POWER AT THE RELAY');return;}
+    if(!canUnlockEgress(player)){showToast('EGRESS LOCKED  /  ARM THE EMERGENCY BEACON AT THE RELAY');return;}
     player.gateOpen=true;gate.position.y=-4.5;
     const gateCollider=colliders.findIndex(c=>c.minZ < -24 && c.maxZ > -24.1 && c.minX < 0 && c.maxX > 0);if(gateCollider>=0)colliders.splice(gateCollider,1);
-    navigation.rebuild();
-    setObjective('Proceed to the evacuation airlock.',90);showToast('BLAST DOOR OPEN  /  MOVE TO EVACUATION POINT');
+    navigation.rebuild();setStage('Proceed to the north evacuation point.',94);showToast('STAGE 06 COMPLETE  /  BLAST DOOR OPEN');
   } else if(target.type==='document') {
     target.target.userData.collected=true;scene.remove(target.target);player.logs++;showToast(`INCIDENT REPORT RECOVERED  /  ${player.logs} OF 2 LOGS`);
-  } else if(target.type==='exit') endGame(true);
+  } else if(target.type==='exit'&&canEvacuate(player)) endGame(true);
 }
 function collisionAt(x,z) {
   const r = .32;
