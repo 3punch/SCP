@@ -17,16 +17,49 @@
         <div class="sector"><span class="live-dot"></span><span id="sector-name">LOWER WING</span><span class="sector-divider">/</span><span id="clock">00:00</span></div>
         <div class="clearance"><span>CLEARANCE</span><b id="clearance-level">LEVEL 0</b></div>
       </header>
-      <div class="objective-panel"><div class="panel-kicker">CURRENT DIRECTIVE <span>01 / 03</span></div><div id="objective">Locate a Level-2 keycard.</div><div class="objective-progress"><i></i></div></div>
+      <div class="objective-panel"><div class="panel-kicker">CURRENT DIRECTIVE <span id="directive-stage">01 / 03</span></div><div id="objective">Locate a Level-2 keycard.</div><div class="objective-progress"><i></i></div></div>
       <div class="vitals"><div class="vital-row"><span>HEART RATE</span><b id="heart-rate">72 <small>BPM</small></b></div><div class="pulse-track"><i id="pulse-bar"></i></div><div class="vital-row bottom-vital"><span>STAMINA</span><b id="stamina-label">100%</b></div><div class="stamina-track"><i id="stamina-bar"></i></div></div>
       <div class="crosshair"><i></i><i></i></div>
       <div id="prompt" class="prompt"></div>
       <div id="alert" class="alert"></div>
-      <div class="bottom-left"><div class="item-slot"><span class="slot-icon">▤</span><span id="item-name">EMPTY HANDS</span><kbd>1</kbd></div><div class="hint">W A S D <span>MOVE</span><b>·</b> SHIFT <span>RUN</span><b>·</b> E <span>INTERACT</span><b>·</b> F <span>FLASHLIGHT</span></div></div>
+      <div class="bottom-left"><div class="item-slot"><span class="slot-icon">▤</span><span id="item-name">EMPTY HANDS</span><kbd>1</kbd></div><div class="hint">W A S D <span>MOVE</span><b>·</b> SHIFT <span>RUN</span><b>·</b> E <span>INTERACT</span><b>·</b> F <span>FLASHLIGHT</span><b>·</b> M <span>MAP</span></div></div>
       <div class="bottom-right"><div class="threat-label"><span class="threat-dot"></span> ANOMALOUS ACTIVITY</div><div class="threat-meter"><i id="threat-meter"></i></div><div id="threat-status">SIGNAL UNCONFIRMED</div></div>
       <div id="blink" class="blink"></div>
       <div id="toast" class="toast"></div>
       <div id="damage-flash" class="damage-flash"></div>
+    </div>
+    <div id="map-screen" class="map-screen hidden" aria-label="Facility map">
+      <div class="map-header"><div><div class="map-eyebrow">SITE-19 // TACTICAL NAVIGATION</div><h2>FACILITY MAP</h2></div><div class="map-header-right"><span id="map-sector">SECTOR: LOWER SERVICE WING</span><span id="map-objective-label">DIRECTIVE 01 / RECOVER KEYCARD</span><kbd>M</kbd></div></div>
+      <div class="map-frame">
+        <svg id="facility-map" viewBox="-52 -35 104 65" role="img" aria-label="Map of the Site-19 lower wing">
+          <defs><pattern id="blueprint-grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M 2 0 L 0 0 0 2" fill="none" stroke="#45605a" stroke-width=".035" opacity=".4"/></pattern></defs>
+          <rect x="-52" y="-35" width="104" height="65" fill="url(#blueprint-grid)"/>
+          <g class="map-rooms">
+            <rect x="-4" y="-24" width="8" height="48"/><rect x="-4" y="-32" width="8" height="8"/>
+            <rect x="-21" y="-14" width="17" height="12"/><rect x="-21" y="4" width="17" height="12"/>
+            <rect x="-34" y="-14" width="13" height="30"/><rect x="-49" y="-14" width="15" height="12"/><rect x="-49" y="4" width="15" height="12"/>
+            <rect x="4" y="-18" width="17" height="13"/><rect x="4" y="2" width="17" height="14"/>
+            <rect x="21" y="-18" width="13" height="13"/><rect x="21" y="2" width="13" height="14"/>
+            <rect x="34" y="-18" width="15" height="13"/><rect x="34" y="2" width="15" height="14"/>
+          </g>
+          <g class="map-labels">
+            <text x="-17" y="-8">BIO LAB</text><text x="-18" y="11">STORAGE</text>
+            <text x="-47" y="-8">ARCHIVE</text><text x="-47" y="11">COLD STORE</text>
+            <text x="6" y="-10">SECURITY</text><text x="6" y="10">CELL 173</text>
+            <text x="22" y="-10">EAST GALLERY</text><text x="35" y="-10">EQUIP BAY</text><text x="35" y="10">TRIAGE</text>
+            <text x="-3" y="-27">EGRESS</text><text x="-2.6" y="22">LOWER WING</text>
+          </g>
+          <g id="map-pickups"></g>
+          <circle id="map-card" class="map-pickup" r=".47" cx="15.8" cy="-7.32"/>
+          <circle id="map-fuse-1" class="map-pickup" r=".47" cx="-14.25" cy="-5.15"/>
+          <circle id="map-fuse-2" class="map-pickup" r=".47" cx="-14.05" cy="12.15"/>
+          <circle id="map-relay" class="map-relay" r=".48" cx="3.45" cy="-19.4"/>
+          <circle id="map-objective" class="map-objective" r=".86" cx="15.8" cy="-7.32"/>
+          <circle id="map-threat" class="map-threat hidden" r=".62" cx="0" cy="0"/>
+          <g id="map-player" transform="translate(0 19)"><path d="M 0 -1.15 L .72 .78 L 0 .42 L -.72 .78 Z"/></g>
+        </svg>
+      </div>
+      <div class="map-footer"><div class="map-legend"><span><i class="legend-player"></i> YOU</span><span><i class="legend-objective"></i> OBJECTIVE / SUPPLY</span><span><i class="legend-threat"></i> ANOMALOUS SIGNAL</span></div><span class="map-warning">SIGNAL MAY BE DELAYED DURING BLINK EVENTS</span></div>
     </div>
     <div id="overlay" class="overlay">
       <div class="title-block"><div class="eyebrow"><span class="live-dot"></span> EMERGENCY PROTOCOL ACTIVE</div><div class="title-line">SITE<span>-</span>19</div><div class="subtitle">CONTAINMENT BREACH</div><div class="rule"></div><p>A containment failure has sealed the lower wing.<br>One anomaly is loose. Find a way out.</p><button id="start-button" class="primary-button">INITIALIZE SHIFT <span>→</span></button><div class="start-note">HEADPHONES RECOMMENDED <span>·</span> SURVIVE AND EVACUATE</div></div>

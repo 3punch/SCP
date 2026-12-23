@@ -18,6 +18,7 @@ Open the Vite URL, click **Initialize Shift**, and use the mouse to look around.
 - **Shift** — sprint (uses stamina)
 - **E** — interact / pick up items
 - **F** — toggle flashlight
-- **Esc** — pause
+- **M** — open facility map (pauses the simulation until closed)
+- **Esc** — pause / close map
 
-Find the Level-2 keycard in the security office, then unlock the north egress door. The anomaly moves when it is not in view; keep it in sight, manage your stamina, and get out. Optional incident reports are hidden around the facility.
+Explore the expanded west and east wings—including the Records Archive, Cold Storage Annex, Equipment Bay, and Medical Triage—while completing the three-stage shift: recover the Level-2 keycard in Security, retrieve two backup fuses from the Biology Lab and Materials Storage, then restore relay power and unlock the north egress door. The anomaly moves when it is not in view; keep it in sight, manage your stamina, and get out. Optional incident reports are hidden around the facility.

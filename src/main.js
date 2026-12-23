@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import './style.css';
+import './map.css';
 
 const root = document.querySelector('#game');
 const ui = {
   hud: document.querySelector('#hud'), overlay: document.querySelector('#overlay'), start: document.querySelector('#start-button'),
   pause: document.querySelector('#pause-screen'), resume: document.querySelector('#resume-button'), end: document.querySelector('#end-screen'),
   endTitle: document.querySelector('#end-title'), endCopy: document.querySelector('#end-copy'), endEyebrow: document.querySelector('#end-eyebrow'),
-  objective: document.querySelector('#objective'), objectiveBar: document.querySelector('.objective-progress i'), clearance: document.querySelector('#clearance-level'),
+  objective: document.querySelector('#objective'), objectiveBar: document.querySelector('.objective-progress i'), directiveStage: document.querySelector('#directive-stage'), clearance: document.querySelector('#clearance-level'),
   sector: document.querySelector('#sector-name'), clock: document.querySelector('#clock'), heart: document.querySelector('#heart-rate'), pulse: document.querySelector('#pulse-bar'),
   stamina: document.querySelector('#stamina-label'), staminaBar: document.querySelector('#stamina-bar'), threat: document.querySelector('#threat-meter'), threatText: document.querySelector('#threat-status'),
   item: document.querySelector('#item-name'), prompt: document.querySelector('#prompt'), alert: document.querySelector('#alert'), toast: document.querySelector('#toast'),
   blink: document.querySelector('#blink'), damage: document.querySelector('#damage-flash'),
+  map: document.querySelector('#map-screen'), mapPlayer: document.querySelector('#map-player'), mapThreat: document.querySelector('#map-threat'),
+  mapObjective: document.querySelector('#map-objective'), mapSector: document.querySelector('#map-sector'), mapObjectiveLabel: document.querySelector('#map-objective-label'),
+  mapCard: document.querySelector('#map-card'), mapFuses: [document.querySelector('#map-fuse-1'),document.querySelector('#map-fuse-2')], mapRelay: document.querySelector('#map-relay'),
 };
 
 const scene = new THREE.Scene();
@@ -83,10 +87,18 @@ wallAlongZ(-4, -24, 24, [[-11, -7], [6, 10]], mats.wall);
 wallAlongZ(4, -24, 24, [[-13, -9], [6, 10]], mats.wall);
 wallAlongX(24, -4, 4, [], mats.wallDark);
 wallAlongX(-24, -4, 4, [[-1.65, 1.65]], mats.wallDark);
-room(-21, -4, -14, -2, { oppositeOpenings: [[-11, -7]], label: 'BIOLOGY LAB 03' });
-room(-21, -4, 4, 16, { oppositeOpenings: [[6, 10]], label: 'MATERIALS STORAGE' });
-room(4, 21, -18, -5, { openings: [[-13, -9]], label: 'SECURITY OFFICE' });
-room(4, 21, 2, 16, { openings: [[6, 10]], label: 'CONTAINMENT // 173' });
+room(-21, -4, -14, -2, { openings: [[-11, -7]], oppositeOpenings: [[-11, -7]], label: 'BIOLOGY LAB 03' });
+room(-21, -4, 4, 16, { openings: [[6, 10]], oppositeOpenings: [[6, 10]], label: 'MATERIALS STORAGE' });
+room(4, 21, -18, -5, { openings: [[-13, -9]], oppositeOpenings: [[-13, -9]], label: 'SECURITY OFFICE' });
+room(4, 21, 2, 16, { openings: [[6, 10]], oppositeOpenings: [[6, 10]], label: 'CONTAINMENT // 173' });
+// The lower wing continues into two connector galleries and four new annex rooms.
+room(-34,-21,-14,16,{openings:[[-11,-7],[6,10]],oppositeOpenings:[[-11,-7],[6,10]],label:'WEST CONNECTOR GALLERY'});
+room(-49,-34,-14,-2,{oppositeOpenings:[[-11,-7]],label:'RECORDS ARCHIVE'});
+room(-49,-34,4,16,{oppositeOpenings:[[6,10]],label:'COLD STORAGE ANNEX'});
+room(21,34,-18,-5,{openings:[[-13,-9]],oppositeOpenings:[[-13,-9]],label:'EAST SERVICE GALLERY'});
+room(21,34,2,16,{openings:[[6,10]],oppositeOpenings:[[6,10]],label:'EAST SERVICE GALLERY'});
+room(34,49,-18,-5,{openings:[[-13,-9]],label:'EQUIPMENT BAY 04'});
+room(34,49,2,16,{openings:[[6,10]],label:'MEDICAL TRIAGE'});
 // The sealed egress vestibule beyond the main corridor.
 room(-4, 4, -32, -24, { northOpenings: [[-1.65, 1.65]], label: 'EGRESS AIRLOCK' });
 // A heavy blast door blocks the final exit until its card reader is satisfied.
@@ -100,7 +112,7 @@ const gateLamp = addBox(2.95, 2.35, -23.48, .13, .12, .13, mats.red);
 const gateLight = new THREE.PointLight('#d04835', .38, 3); gateLight.position.set(2.7, 2.3, -23.5); scene.add(gateLight);
 // Light bars, vents, wall panels, hazard stripes, and small service clutter.
 for (const z of [-20, -15, -3, 2, 13, 19]) ceilingLight(0, z, z === -15 ? '#d5c39b' : '#b8cbbb', 1.1);
-for (const [x, z] of [[-13,-8],[-13,10],[13,-12],[13,9]]) ceilingLight(x, z, z === 9 ? '#c4b6a0' : '#bdc9be', 1.15);
+for (const [x, z] of [[-13,-8],[-13,10],[13,-12],[13,9],[-28,-8],[-28,10],[-41,-9],[-41,10],[28,-12],[28,9],[41,-12],[41,9]]) ceilingLight(x, z, z === 9 ? '#c4b6a0' : '#bdc9be', 1.15);
 function wallConsole(x, z, side = 1) {
   const panel = addBox(x, 1.65, z, .13, 1.2, .72, mats.black, { collision: true });
   addBox(x + side * .08, 1.92, z, .035, .28, .42, mats.panel);
@@ -109,12 +121,27 @@ function wallConsole(x, z, side = 1) {
   return panel;
 }
 wallConsole(-3.72, -1, -1); wallConsole(3.72, 15, 1); wallConsole(-20.72, -5, -1);
+wallConsole(3.72, -19.4, -1); wallConsole(-33.72,0,1); wallConsole(33.72,-11,-1);
+wallConsole(33.72,7,-1);
+const relayLamp = addBox(3.63, 1.53, -19.4, .025, .12, .21, new THREE.MeshStandardMaterial({color:'#d2644b',emissive:'#932917',emissiveIntensity:1.8}));
 // Tables, storage lockers, monitors and a spill of field equipment.
 function table(x, z, w = 2.4, d = 1.1) {
   addBox(x, .95, z, w, .14, d, mats.black, { collision: true });
   for (const dx of [-w * .42, w * .42]) for (const dz of [-d * .37, d * .37]) addBox(x + dx, .45, z + dz, .09, .9, .09, mats.trim, { collision: true });
 }
 table(15.7, -7.3, 3.7, 1.35); table(-15.4, -5.3, 4, 1.4); table(-15.2, 12.1, 3.5, 1.2);
+table(-41.2,-7.1,4.4,1.35);
+// Annex props: archive desks, stacked cold-room cargo, equipment racks and triage beds.
+for(const [x,z,h] of [[-46,-5.2,1.4],[-43.8,-5.2,1.4],[-46,-8.5,2.1],[-38.2,9.3,1.5],[-43.1,12.5,1.9],[36.8,-14.1,1.6],[40,-14.1,2.3],[43.2,-14.1,1.6],[46.2,-9.1,2.1]]) {
+  addBox(x,h/2,z,1.25,h,.95,mats.wallDark,{collision:true,cast:true});
+  addBox(x,h+.03,z,1.3,.06,.99,mats.trim);
+  addBox(x,h*.57,z-.49,1.1,.035,.025,mats.amber);
+}
+for(const [x,z] of [[38.3,8.5],[43.8,8.5],[38.3,12.5],[43.8,12.5]]) {
+  addBox(x,.5,z,2.3,.16,.92,mats.black,{collision:true});
+  addBox(x,.64,z,1.82,.08,.72,new THREE.MeshStandardMaterial({color:'#889186',roughness:.92}));
+  for(const dx of [-.88,.88]) addBox(x+dx,.27,z,.07,.52,.07,mats.trim,{collision:true});
+}
 for (let i = 0; i < 4; i++) {
   const x = 7.1 + i * 3.25;
   addBox(x, 1.45, -17.05, 1.45, 2.9, .55, mats.wallDark, { collision: true });
@@ -124,11 +151,99 @@ for (const [x,z] of [[14.5,-7.7],[16.3,-7.7],[-16,-5.7],[-14.5,11.7]]) {
   addBox(x, 1.44, z, .78, .42, .06, mats.black);
   addBox(x, 1.48, z - .04, .66, .31, .02, new THREE.MeshStandardMaterial({ color:'#243b37', emissive:'#244c40', emissiveIntensity:.55, roughness:.4 }));
 }
+
+// Facility dressing: cable trays, exposed pipework, vents, floor seams and warning paint.
+const details = new THREE.Group(); scene.add(details);
+function detailBox(x,y,z,w,h,d,material,rotationY=0) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material); mesh.position.set(x,y,z); mesh.rotation.y=rotationY; mesh.castShadow=true; mesh.receiveShadow=true; details.add(mesh); return mesh;
+}
+function pipeRun(x,y,z,length,axis='z',radius=.075,material=mats.trim) {
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,10),material);
+  pipe.position.set(x,y,z); if(axis==='z') pipe.rotation.x=Math.PI/2; else pipe.rotation.z=Math.PI/2; details.add(pipe);
+  const count=Math.floor(length/2.5);
+  for(let i=0;i<=count;i++){
+    const offset=-length/2+(length/count)*i;
+    const clamp=new THREE.Mesh(new THREE.TorusGeometry(radius+.025,.025,5,10),mats.black);
+    clamp.position.set(x+(axis==='x'?offset:0),y,z+(axis==='z'?offset:0));
+    if(axis==='z')clamp.rotation.x=Math.PI/2; else clamp.rotation.y=Math.PI/2; details.add(clamp);
+  }
+}
+function wallVent(x,y,z,face=1) {
+  detailBox(x,y,z,.1,.8,1.25,mats.black);
+  for(let i=0;i<7;i++) detailBox(x+face*.062,y-.29+i*.095,z,.035,.035,1.08,mats.trim);
+  detailBox(x+face*.07,y+.39,z,.035,.045,1.28,mats.trim);
+}
+function floorStripe(x,z,width=3.1,depth=.12,color='#b68a4f',rotation=0) {
+  const material=new THREE.MeshStandardMaterial({color,roughness:.8,emissive:color,emissiveIntensity:.07});
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(width,.012,depth),material); stripe.position.set(x,-.003,z); stripe.rotation.y=rotation; details.add(stripe);
+}
+function stencil(text,x,y,z,rotationY=0,color='#c3c9bc') {
+  const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=128;
+  const c=canvas.getContext('2d'); c.clearRect(0,0,512,128); c.fillStyle=color; c.font='bold 42px monospace'; c.textAlign='center'; c.fillText(text,256,78);
+  const texture=new THREE.CanvasTexture(canvas); texture.colorSpace=THREE.SRGBColorSpace;
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2.7,.67),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  mesh.position.set(x,y,z); mesh.rotation.y=rotationY; details.add(mesh);
+}
+// Twin overhead service conduits trace the long corridor, with heavier mains in the labs.
+pipeRun(-3.45,3.78,0,45,'z',.065,mats.trim); pipeRun(3.45,3.78,0,45,'z',.065,mats.trim);
+pipeRun(-2.88,3.9,0,45,'z',.045,mats.black); pipeRun(2.88,3.9,0,45,'z',.045,mats.black);
+pipeRun(-19.4,3.76,-8,12,'z',.07,mats.trim); pipeRun(19.4,3.76,9,12,'z',.07,mats.trim);
+pipeRun(-32.8,3.8,1,28,'z',.07,mats.trim); pipeRun(-23,3.8,1,28,'z',.045,mats.black);
+pipeRun(32.8,3.8,-11.5,13,'z',.07,mats.trim); pipeRun(32.8,3.8,9,13,'z',.07,mats.trim);
+pipeRun(-47.5,3.8,-8,11,'z',.065,mats.trim); pipeRun(47.5,3.8,9,12,'z',.065,mats.trim);
+// Vent banks and access panels add scale to the otherwise clean concrete walls.
+for(const z of [-18,-5,14]) { wallVent(-3.76,2.95,z,1); wallVent(3.76,2.95,z,-1); }
+for(const [x,z] of [[-20.72,-10],[-20.72,9],[20.72,-10],[20.72,12]]) {
+  detailBox(x,2.15,z,.12,1.05,.72,mats.black);
+  for(let i=0;i<5;i++) detailBox(x+(x<0?.07:-.07),1.83+i*.12,z,.025,.035,.58,mats.trim);
+  detailBox(x+(x<0?.08:-.08),2.5,z,.03,.06,.13,mats.amber);
+}
+// Repeating tile joints, grated service covers, and scuffed yellow exclusion lines.
+const seamMat=new THREE.MeshStandardMaterial({color:'#252d29',roughness:1});
+for(let z=-22;z<=22;z+=2) detailBox(0,-.006,z,7.8,.012,.025,seamMat);
+for(let x=-20;x<=20;x+=2) { detailBox(x,-.006,-8,33,.012,.022,seamMat); detailBox(x,-.006,10,33,.012,.022,seamMat); }
+for(let z=-12;z<=14;z+=2) { detailBox(-27.5,-.006,z,12.8,.012,.022,seamMat); detailBox(-41.5,-.006,z,14.8,.012,.022,seamMat); }
+for(let z=-17;z<=14;z+=2) { detailBox(27.5,-.006,z,12.8,.012,.022,seamMat); detailBox(41.5,-.006,z,14.8,.012,.022,seamMat); }
+for(const [x,z,w] of [[0,-11,7.8],[0,6,7.8],[0,-24,7.8],[0,24,7.8],[-4,-9,16],[4,8,16],[-27.5,-11,12.8],[-27.5,6,12.8],[27.5,-13,12.8],[27.5,6,12.8]]) {
+  floorStripe(x,z,w,.14,'#b58a4e'); floorStripe(x,z+.22,w,.055,'#3b4039');
+}
+for(const [x,z] of [[-3.1,-11],[-3.1,6],[3.1,-11],[3.1,6],[-20,-8],[20,9]]) {
+  detailBox(x,.012,z,1.05,.02,.8,mats.black);
+  for(let i=0;i<6;i++) detailBox(x-.42+i*.168,.025,z,.025,.018,.7,mats.trim);
+}
+// Directional wall stencils and containment warning placards.
+stencil('SECTOR C  //  RESTRICTED',-3.76,3.45,-9,Math.PI/2,'#d0a46f');
+stencil('SITE-19  /  LOWER WING',3.76,3.45,12,-Math.PI/2,'#c6cfc3');
+stencil('BIOHAZARD  /  AUTHORIZED PERSONNEL ONLY',-4.45,2.75,-8.8,Math.PI/2,'#d08a59');
+stencil('CONTAINMENT CELL 173',4.45,2.75,8.2,-Math.PI/2,'#d08a59');
+stencil('WEST ANNEX  /  ARCHIVE & COLD STORAGE',-33.76,3.45,0,Math.PI/2,'#c6cfc3');
+stencil('EAST SERVICE  /  AUTHORIZED ACCESS',33.76,3.45,-11,-Math.PI/2,'#c6cfc3');
+wallVent(-33.76,2.95,0,1); wallVent(48.76,2.95,-10,-1); wallVent(48.76,2.95,10,-1);
+// A tipped instrument trolley and scattered debris mark the first failed response.
+const debrisMat=new THREE.MeshStandardMaterial({color:'#59645b',metalness:.35,roughness:.8});
+const trolley=detailBox(-1.85,.54,1.8,1.2,.1,.62,debrisMat,.24); trolley.rotation.z=.12;
+for(const [dx,dz] of [[-.48,-.22],[.48,-.22],[-.48,.22],[.48,.22]]) {
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.07,10),mats.black); wheel.rotation.z=Math.PI/2; wheel.position.set(-1.85+dx,.18,1.8+dz); details.add(wheel);
+}
+detailBox(-2.2,.08,2.65,.42,.1,.24,mats.trim,.5); detailBox(-1.25,.07,2.8,.18,.08,.34,mats.black,-.3);
+
 // Spill lights keep the main route legible; the recesses remain deliberately dark.
 const ambient = new THREE.HemisphereLight('#a4b5ad', '#242923', .42); scene.add(ambient);
 const mainLight = new THREE.DirectionalLight('#d4d6c6', .48); mainLight.position.set(-6, 12, 8); scene.add(mainLight);
+// Unsteady emergency beacons and suspended dust make the breached wing feel alive.
+const flickerLights=[];
+for(const [x,z,side] of [[-3.68,-15,1],[3.68,2,-1],[3.68,19,-1],[-3.68,13,1]]) {
+  const beaconMat=new THREE.MeshStandardMaterial({color:'#a53e30',emissive:'#b53927',emissiveIntensity:1.5,roughness:.35});
+  detailBox(x,3.25,z,.11,.22,.3,beaconMat);
+  const beacon=new THREE.PointLight('#d34c35',.42,7,2); beacon.position.set(x+side*.3,3.2,z); scene.add(beacon);
+  flickerLights.push({light:beacon,material:beaconMat,phase:Math.random()*10});
+}
+const dustCount=260, dustPositions=new Float32Array(dustCount*3), dustSpeeds=new Float32Array(dustCount);
+for(let i=0;i<dustCount;i++) { dustPositions[i*3]=(Math.random()-.5)*38; dustPositions[i*3+1]=Math.random()*4.1+.1; dustPositions[i*3+2]=(Math.random()-.5)*60-2; dustSpeeds[i]=.08+Math.random()*.2; }
+const dustGeometry=new THREE.BufferGeometry(); dustGeometry.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
+const dust=new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:'#c8d3c6',size:.026,transparent:true,opacity:.48,depthWrite:false,sizeAttenuation:true})); scene.add(dust);
 // Player and handheld cone.
-const player = { x: 0, z: 19, y: 1.67, yaw: 0, pitch: 0, speed: 3.15, stamina: 100, hasCard: false, alive: true, active: false, elapsed: 0, blinkAt: 11, blinking: false, blinkEnd: 0, flashlight: true, logs: 0, lastStep: 0 };
+const player = { x: 0, z: 19, y: 1.67, yaw: 0, pitch: 0, speed: 3.15, stamina: 100, hasCard: false, fuses: 0, relayPowered: false, gateOpen: false, stage: 1, alive: true, active: false, elapsed: 0, blinkAt: 11, blinking: false, blinkEnd: 0, flashlight: true, logs: 0, lastStep: 0 };
 camera.position.set(player.x, player.y, player.z); scene.add(camera);
 const flashlight = new THREE.SpotLight('#e0dfc9', 3.2, 23, Math.PI / 7, .42, 1.3);
 flashlight.position.set(0, 0, 0); flashlight.target.position.set(0, 0, -1); camera.add(flashlight); camera.add(flashlight.target);
@@ -162,14 +277,33 @@ const cardMark = new THREE.Mesh(new THREE.BoxGeometry(.19, .009, .12), new THREE
 const cardLight = new THREE.PointLight('#d99b53', .34, 3); cardLight.position.set(0,.45,0); cardGroup.add(cardLight);
 function makeDocument(x,z,id) { const g = new THREE.Group(); g.position.set(x,.97,z); scene.add(g); const sheet = new THREE.Mesh(new THREE.BoxGeometry(.5,.035,.68),new THREE.MeshStandardMaterial({color:'#d1cdb8',roughness:.9}));g.add(sheet);const stamp=new THREE.Mesh(new THREE.BoxGeometry(.12,.01,.12),mats.red);stamp.position.y=.025;g.add(stamp);g.userData.log=id;return g; }
 const documents = [makeDocument(-15.4,-5.3,1), makeDocument(-15.2,12.1,2)];
+function makeFuse(x,z,id) {
+  const group=new THREE.Group(); group.position.set(x,1.07,z); group.userData.fuse=id; scene.add(group);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.56,12),new THREE.MeshStandardMaterial({color:'#859689',metalness:.72,roughness:.28,emissive:'#182a20',emissiveIntensity:.35}));
+  core.rotation.z=Math.PI/2; group.add(core);
+  for(const side of [-1,1]) { const cap=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.075,12),mats.trim); cap.rotation.z=Math.PI/2; cap.position.x=side*.29; group.add(cap); }
+  const band=new THREE.Mesh(new THREE.TorusGeometry(.082,.022,6,12),new THREE.MeshStandardMaterial({color:'#d3a45f',metalness:.45,roughness:.4})); band.rotation.y=Math.PI/2; group.add(band);
+  const glow=new THREE.PointLight('#b7ca8a',.22,1.8); glow.position.y=.14; group.add(glow);
+  return group;
+}
+const fuses=[makeFuse(-14.25,-5.15,1),makeFuse(-14.05,12.15,2)];
 const reader = addBox(3.72, 1.45, -23.1, .12, .58, .42, mats.black);
 addBox(3.63, 1.53, -23.1, .025, .12, .21, mats.red);
 
 const keys = new Set(); let toastTimer = 0; let alertTimer = 0; let audioContext = null; let ambientOsc = null;
 function showToast(text, duration = 2600) { ui.toast.textContent = text; ui.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.classList.remove('show'), duration); }
 function setObjective(text, progress) { ui.objective.textContent = text; ui.objectiveBar.style.width = `${progress}%`; }
+function setStage(stage,text,progress) {
+  player.stage=stage; ui.directiveStage.textContent=`0${stage} / 03`; setObjective(text,progress);
+}
 function roomAt() {
-  if (player.z < -24) return 'EGRESS AIRLOCK';
+  if (player.z < -24 && Math.abs(player.x)<4) return 'EGRESS AIRLOCK';
+  if (player.x < -34 && player.z < -2) return 'RECORDS ARCHIVE';
+  if (player.x < -34 && player.z > 2) return 'COLD STORAGE ANNEX';
+  if (player.x > 34 && player.z < -5) return 'EQUIPMENT BAY 04';
+  if (player.x > 34 && player.z > 2) return 'MEDICAL TRIAGE';
+  if (player.x < -21) return 'WEST CONNECTOR GALLERY';
+  if (player.x > 21) return 'EAST SERVICE GALLERY';
   if (player.x > 4 && player.z < -5) return 'SECURITY OFFICE';
   if (player.x > 4 && player.z > 2) return 'CONTAINMENT 173';
   if (player.x < -4 && player.z < -2) return 'BIOLOGY LAB 03';
@@ -177,6 +311,25 @@ function roomAt() {
   return 'LOWER SERVICE WING';
 }
 function distanceXZ(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+function updateMapDisplay() {
+  ui.mapPlayer.setAttribute('transform',`translate(${player.x} ${player.z}) rotate(${-player.yaw*180/Math.PI})`);
+  ui.mapSector.textContent=`SECTOR: ${roomAt()}`;
+  ui.mapCard.classList.toggle('hidden',player.hasCard);
+  fuses.forEach((fuse,index)=>ui.mapFuses[index].classList.toggle('hidden',Boolean(fuse.userData.collected)));
+  ui.mapRelay.classList.toggle('hidden',player.relayPowered);
+  let x=15.8,z=-7.32,label='DIRECTIVE 01 / LOCATE LEVEL-2 CARD';
+  if(player.stage===2) {
+    if(player.fuses<2) { const next=fuses.find(fuse=>!fuse.userData.collected);if(next){x=next.position.x;z=next.position.z;}label=`DIRECTIVE 02 / BACKUP FUSES ${player.fuses} OF 2`; }
+    else { x=3.45;z=-19.4;label='DIRECTIVE 02 / RESTORE RELAY POWER'; }
+  } else if(player.stage===3) {
+    if(!player.gateOpen) { x=0;z=-23.4;label='DIRECTIVE 03 / UNLOCK EGRESS'; }
+    else { x=0;z=-30;label='DIRECTIVE 03 / EVACUATION POINT'; }
+  }
+  ui.mapObjective.setAttribute('cx',x);ui.mapObjective.setAttribute('cy',z);ui.mapObjectiveLabel.textContent=label;
+  const threatDistance=distanceXZ(player,anomaly.position);
+  ui.mapThreat.setAttribute('cx',anomaly.position.x);ui.mapThreat.setAttribute('cy',anomaly.position.z);
+  ui.mapThreat.classList.toggle('hidden',player.blinking||threatDistance>24);
+}
 function isObserved() {
   if (player.blinking) return false;
   const dx = anomaly.position.x - player.x, dz = anomaly.position.z - player.z;
@@ -186,33 +339,109 @@ function isObserved() {
   return dot > .955 && Math.abs(player.pitch) < .72;
 }
 function nearInteractable() {
-  const dCard = distanceXZ(player, cardGroup.position);
-  if (!player.hasCard && dCard < 2.1) return { type:'card', text:'<kbd>E</kbd> PICK UP LEVEL-2 KEYCARD', target:cardGroup };
-  const dGate = Math.hypot(player.x, player.z + 23.4);
-  if (dGate < 3) return { type:'gate', text: player.hasCard ? '<kbd>E</kbd> OPEN EGRESS DOOR' : '<kbd>E</kbd> CARD REQUIRED — LEVEL 2', target:gate };
-  for (const doc of documents) if (!doc.userData.collected && distanceXZ(player, doc.position) < 1.7) return { type:'document', text:'<kbd>E</kbd> RECOVER INCIDENT REPORT', target:doc };
-  if (player.z < -29 && Math.abs(player.x) < 2.3) return { type:'exit', text:'<kbd>E</kbd> INITIATE EVACUATION', target:null };
+  if (!player.hasCard && distanceXZ(player,cardGroup.position)<2.1) return {type:'card',text:'<kbd>E</kbd> PICK UP LEVEL-2 KEYCARD',target:cardGroup};
+  if(player.hasCard) for(const fuse of fuses) if(!fuse.userData.collected&&distanceXZ(player,fuse.position)<2.1) return {type:'fuse',text:`<kbd>E</kbd> RECOVER BACKUP FUSE ${fuse.userData.fuse}`,target:fuse};
+  for(const doc of documents) if(!doc.userData.collected&&distanceXZ(player,doc.position)<1.7) return {type:'document',text:'<kbd>E</kbd> RECOVER INCIDENT REPORT',target:doc};
+  if(!player.relayPowered&&Math.hypot(player.x-3.45,player.z+19.4)<2.05) {
+    const label=player.fuses<2?'INSERT BACKUP FUSES':'RESTORE AIRLOCK POWER';
+    return {type:'relay',text:`<kbd>E</kbd> ${label}  ${player.fuses}/2`,target:null};
+  }
+  const dGate=Math.hypot(player.x,player.z+23.4);
+  if(!player.gateOpen&&dGate<3) {
+    const text=!player.hasCard?'CARD REQUIRED — LEVEL 2':!player.relayPowered?'AIRLOCK POWER OFF — RESTORE RELAY':'OPEN EGRESS BLAST DOOR';
+    return {type:'gate',text:`<kbd>E</kbd> ${text}`,target:gate};
+  }
+  if(player.z < -29 && Math.abs(player.x)<2.3) return {type:'exit',text:'<kbd>E</kbd> INITIATE EVACUATION',target:null};
   return null;
 }
 function interact() {
-  const target = nearInteractable(); if (!target) return;
-  if (target.type === 'card') {
-    player.hasCard = true; scene.remove(cardGroup); ui.clearance.textContent = 'LEVEL 2'; ui.item.textContent = 'L-2 KEYCARD';
-    ui.item.style.color = '#d7ad77'; ui.clearance.style.color = '#d7ad77'; gateLamp.material = mats.amber; gateLight.color.set('#d99b53'); gateLight.intensity = .8;
-    setObjective('Evacuate through the north airlock.', 72); showToast('LEVEL-2 ACCESS GRANTED  /  EGRESS ROUTE UNLOCKED');
-  } else if (target.type === 'gate') {
-    if (!player.hasCard) { showToast('ACCESS DENIED  /  LEVEL-2 CLEARANCE REQUIRED'); return; }
-    gate.position.y = -4.5; colliders.splice(colliders.findIndex(c => c.minZ < -24 && c.maxZ > -24.1 && c.minX < 0 && c.maxX > 0), 1);
-    setObjective('Proceed to the egress airlock.', 91); showToast('BLAST DOOR OPEN  /  MOVE TO EVACUATION POINT');
-  } else if (target.type === 'document') {
-    target.collected = true; scene.remove(target); player.logs++; showToast(`INCIDENT REPORT RECOVERED  /  ${player.logs} OF 2 LOGS`);
-  } else if (target.type === 'exit') endGame(true);
+  const target=nearInteractable(); if(!target)return;
+  if(target.type==='card') {
+    player.hasCard=true;scene.remove(cardGroup);ui.clearance.textContent='LEVEL 2';ui.item.textContent='L-2 KEYCARD';
+    ui.item.style.color='#d7ad77';ui.clearance.style.color='#d7ad77';gateLamp.material=mats.amber;gateLight.color.set('#d99b53');gateLight.intensity=.8;
+    setStage(2,'Recover two backup fuses from the lab and storage wing.',34);showToast('STAGE 01 COMPLETE  /  LEVEL-2 ACCESS GRANTED');
+  } else if(target.type==='fuse') {
+    target.target.userData.collected=true;scene.remove(target.target);player.fuses++;
+    if(player.fuses<2) { setObjective(`Recover the second backup fuse. ${player.fuses}/2 secured.`,34+player.fuses*13);showToast(`BACKUP FUSE SECURED  /  ${player.fuses} OF 2`); }
+    else { setObjective('Return to the lower-wing relay and restore airlock power.',62);showToast('STAGE 02 COMPLETE  /  BOTH FUSES SECURED'); }
+  } else if(target.type==='relay') {
+    if(!player.hasCard) { showToast('RELAY LOCKED  /  LEVEL-2 KEYCARD REQUIRED');return; }
+    if(player.fuses<2) { showToast(`RELAY OFFLINE  /  ${2-player.fuses} BACKUP FUSE${player.fuses===1?'':'S'} STILL REQUIRED`);return; }
+    player.relayPowered=true;relayLamp.material=mats.amber;relayLamp.material.emissive.set('#68a977');relayLamp.material.color.set('#78b984');
+    setStage(3,'Unlock the blast door and reach the north evacuation point.',78);showToast('AIRLOCK POWER RESTORED  /  EGRESS AVAILABLE');
+  } else if(target.type==='gate') {
+    if(!player.hasCard) { showToast('ACCESS DENIED  /  LEVEL-2 CLEARANCE REQUIRED');return; }
+    if(!player.relayPowered) { showToast('AIRLOCK INTERLOCK ACTIVE  /  RESTORE POWER AT THE RELAY');return; }
+    player.gateOpen=true;gate.position.y=-4.5;
+    const gateCollider=colliders.findIndex(c=>c.minZ < -24 && c.maxZ > -24.1 && c.minX < 0 && c.maxX > 0);if(gateCollider>=0)colliders.splice(gateCollider,1);
+    navigation.rebuild();
+    setObjective('Proceed to the evacuation airlock.',90);showToast('BLAST DOOR OPEN  /  MOVE TO EVACUATION POINT');
+  } else if(target.type==='document') {
+    target.target.userData.collected=true;scene.remove(target.target);player.logs++;showToast(`INCIDENT REPORT RECOVERED  /  ${player.logs} OF 2 LOGS`);
+  } else if(target.type==='exit') endGame(true);
 }
 function collisionAt(x,z) {
   const r = .32;
   for (const c of colliders) if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return true;
   return false;
 }
+// Use a coarse navigation grid so the statue can follow the facility's doorways
+// instead of walking directly into walls when it pursues the player.
+const navigation = (() => {
+  const step=.8, minX=-52, minZ=-35, columns=131, rows=81;
+  const blocked=new Uint8Array(columns*rows);
+  const insideFloor=(x,z)=>
+    (x>=-4&&x<=4&&z>=-32&&z<=24) ||
+    (x>=-21&&x<=-4&&z>=-14&&z<=-2) || (x>=-21&&x<=-4&&z>=4&&z<=16) ||
+    (x>=4&&x<=21&&z>=-18&&z<=-5) || (x>=4&&x<=21&&z>=2&&z<=16) ||
+    (x>=-34&&x<=-21&&z>=-14&&z<=16) ||
+    (x>=-49&&x<=-34&&z>=-14&&z<=-2) || (x>=-49&&x<=-34&&z>=4&&z<=16) ||
+    (x>=21&&x<=34&&z>=-18&&z<=-5) || (x>=21&&x<=34&&z>=2&&z<=16) ||
+    (x>=34&&x<=49&&z>=-18&&z<=-5) || (x>=34&&x<=49&&z>=2&&z<=16);
+  const position=(index)=>({x:minX+(index%columns)*step,z:minZ+Math.floor(index/columns)*step});
+  const cellFor=(x,z)=>{
+    const col=THREE.MathUtils.clamp(Math.round((x-minX)/step),0,columns-1);
+    const row=THREE.MathUtils.clamp(Math.round((z-minZ)/step),0,rows-1);
+    return row*columns+col;
+  };
+  function rebuild() {
+    for(let row=0;row<rows;row++) for(let col=0;col<columns;col++) {
+      const index=row*columns+col, p=position(index);
+      blocked[index]=(!insideFloor(p.x,p.z)||collisionAt(p.x,p.z))?1:0;
+    }
+  }
+  function nearestOpen(index) {
+    if(!blocked[index])return index;
+    const p=position(index); let best=-1, bestDistance=Infinity;
+    for(let radius=1;radius<=5&&best<0;radius++) for(let dz=-radius;dz<=radius;dz++) for(let dx=-radius;dx<=radius;dx++) {
+      const col=Math.round((p.x-minX)/step)+dx,row=Math.round((p.z-minZ)/step)+dz;
+      if(col<0||col>=columns||row<0||row>=rows)continue;
+      const candidate=row*columns+col;
+      if(!blocked[candidate]&&dx*dx+dz*dz<bestDistance){best=candidate;bestDistance=dx*dx+dz*dz;}
+    }
+    return best;
+  }
+  function findPath(startX,startZ,targetX,targetZ) {
+    let start=nearestOpen(cellFor(startX,startZ)), goal=nearestOpen(cellFor(targetX,targetZ));
+    if(start<0||goal<0)return [];
+    const parent=new Int32Array(blocked.length);parent.fill(-2);parent[start]=-1;
+    const queue=new Int32Array(blocked.length);let head=0,tail=0;queue[tail++]=start;
+    while(head<tail&&parent[goal]===-2) {
+      const current=queue[head++], col=current%columns,row=Math.floor(current/columns);
+      for(const next of [col>0?current-1:-1,col<columns-1?current+1:-1,row>0?current-columns:-1,row<rows-1?current+columns:-1]) {
+        if(next<0||blocked[next]||parent[next]!==-2)continue;
+        parent[next]=current;queue[tail++]=next;
+        if(next===goal)break;
+      }
+    }
+    if(parent[goal]===-2)return [];
+    const path=[];for(let index=goal;index>=0;index=parent[index])path.push(index);
+    path.reverse();return path;
+  }
+  rebuild();
+  return {cellFor,position,findPath,rebuild};
+})();
+let anomalyRoute=[], anomalyRouteIndex=0, anomalyRouteAt=0;
 function startAudio() {
   try {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -235,16 +464,22 @@ document.addEventListener('pointerlockchange', () => {
   else if (player.active && player.alive) { player.active = false; ui.pause.classList.remove('hidden'); }
 });
 document.addEventListener('mousemove', e => {
-  if (document.pointerLockElement !== renderer.domElement) return;
+  if (document.pointerLockElement !== renderer.domElement || !ui.map.classList.contains('hidden')) return;
   player.yaw -= e.movementX * .0022; player.pitch -= e.movementY * .002;
   player.pitch = THREE.MathUtils.clamp(player.pitch, -1.38, 1.38);
 });
 document.addEventListener('keydown', e => {
   keys.add(e.code);
   if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if (e.code === 'KeyE' && !e.repeat && player.active) interact();
-  if (e.code === 'KeyF' && !e.repeat && player.active) { player.flashlight = !player.flashlight; flashlight.visible = player.flashlight; handLight.visible = player.flashlight; showToast(player.flashlight ? 'FLASHLIGHT ON' : 'FLASHLIGHT OFF', 1000); }
-  if (e.code === 'Escape' && document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+  if(e.code==='KeyM'&&!e.repeat&&player.active) {
+    ui.map.classList.toggle('hidden');keys.clear();
+    if(!ui.map.classList.contains('hidden'))updateMapDisplay();
+    return;
+  }
+  if (e.code === 'KeyE' && !e.repeat && player.active && ui.map.classList.contains('hidden')) interact();
+  if (e.code === 'KeyF' && !e.repeat && player.active && ui.map.classList.contains('hidden')) { player.flashlight = !player.flashlight; flashlight.visible = player.flashlight; handLight.visible = player.flashlight; showToast(player.flashlight ? 'FLASHLIGHT ON' : 'FLASHLIGHT OFF', 1000); }
+  if(e.code==='Escape'&&!ui.map.classList.contains('hidden')) { ui.map.classList.add('hidden');keys.clear(); }
+  else if (e.code === 'Escape' && document.pointerLockElement === renderer.domElement) document.exitPointerLock();
 });
 document.addEventListener('keyup', e => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
@@ -261,7 +496,7 @@ function endGame(won) {
 let previous = performance.now();
 function update(now) {
   const dt = Math.min((now - previous) / 1000, .05); previous = now;
-  if (player.active && player.alive) {
+  if (player.active && player.alive && ui.map.classList.contains('hidden')) {
     player.elapsed += dt;
     const forward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
     const strafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
@@ -288,12 +523,28 @@ function update(now) {
     }
     const observed = isObserved(); const dx = player.x - anomaly.position.x, dz = player.z - anomaly.position.z; const threatDistance = Math.hypot(dx,dz);
     if (!observed && player.elapsed > 4 && threatDistance > 1.48) {
-      const speed = threatDistance < 7 ? 1.18 : .86;
-      const nx = anomaly.position.x + dx / threatDistance * speed * dt, nz = anomaly.position.z + dz / threatDistance * speed * dt;
-      // The statue cannot pass through walls; test the same facility collision map as the player.
-      if (!collisionAt(nx, anomaly.position.z)) anomaly.position.x = nx;
-      if (!collisionAt(anomaly.position.x, nz)) anomaly.position.z = nz;
-      anomaly.rotation.y = Math.atan2(-dx, -dz);
+      if(player.elapsed>=anomalyRouteAt || (anomalyRoute.length>0&&anomalyRouteIndex>=anomalyRoute.length)) {
+        anomalyRoute=navigation.findPath(anomaly.position.x,anomaly.position.z,player.x,player.z);
+        anomalyRouteIndex=Math.min(1,anomalyRoute.length); anomalyRouteAt=player.elapsed+.8;
+      }
+      let targetX=player.x,targetZ=player.z;
+      if(anomalyRouteIndex<anomalyRoute.length) {
+        const waypoint=navigation.position(anomalyRoute[anomalyRouteIndex]);
+        targetX=waypoint.x;targetZ=waypoint.z;
+        if(Math.hypot(targetX-anomaly.position.x,targetZ-anomaly.position.z)<.28) {
+          anomalyRouteIndex++;
+          if(anomalyRouteIndex<anomalyRoute.length) { const next=navigation.position(anomalyRoute[anomalyRouteIndex]);targetX=next.x;targetZ=next.z; }
+          else { targetX=player.x;targetZ=player.z; }
+        }
+      }
+      const toX=targetX-anomaly.position.x,toZ=targetZ-anomaly.position.z,waypointDistance=Math.hypot(toX,toZ);
+      if(waypointDistance>.001) {
+        const speed=threatDistance<7?1.18:.86,step=Math.min(speed*dt,waypointDistance);
+        const nx=anomaly.position.x+toX/waypointDistance*step,nz=anomaly.position.z+toZ/waypointDistance*step;
+        if(!collisionAt(nx,anomaly.position.z))anomaly.position.x=nx;
+        if(!collisionAt(anomaly.position.x,nz))anomaly.position.z=nz;
+        anomaly.rotation.y=Math.atan2(-toX,-toZ);
+      }
     }
     const threat = THREE.MathUtils.clamp((19 - threatDistance) / 19, 0, 1);
     ui.threat.style.width = `${Math.max(4, threat * 100)}%`;
@@ -308,6 +559,17 @@ function update(now) {
     const danger = threat > .42; ui.alert.textContent = danger ? '⚠  ANOMALY APPROACHING' : ''; ui.alert.classList.toggle('visible', danger);
     if (danger) ui.alert.style.top = `${18 + Math.sin(now * .006) * .4}%`;
   }
+  for(const beacon of flickerLights) {
+    const pulse=.35+.65*Math.max(0,Math.sin(now*.004+beacon.phase))*(.72+.28*Math.sin(now*.021+beacon.phase));
+    beacon.light.intensity=.12+pulse*.42; beacon.material.emissiveIntensity=.35+pulse*1.5;
+  }
+  for(let i=0;i<dustCount;i++) {
+    const yIndex=i*3+1, zIndex=i*3+2;
+    dustPositions[yIndex]+=(Math.sin(now*.00045+i)*.035)*dt-dustSpeeds[i]*dt;
+    dustPositions[zIndex]+=Math.sin(now*.0003+i*1.7)*.012;
+    if(dustPositions[yIndex]<.06) dustPositions[yIndex]=4.15;
+  }
+  dustGeometry.attributes.position.needsUpdate=true;
   renderer.render(scene, camera); requestAnimationFrame(update);
 }
 requestAnimationFrame(update);
